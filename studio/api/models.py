@@ -44,13 +44,14 @@ elif action == "getById":
 # CREATE
 elif action == "create":
     try:
-        data = normalize(form, ["id_project", "name", "description", "id_credentials"])
-        sql = "INSERT INTO models (id_project, name, description, id_credentials, modelcontent) VALUES (%s,%s,%s,%s,'{}')"
+        data = normalize(form, ["id_project", "name", "description", "id_credentials", "engine"])
+        sql = "INSERT INTO models (id_project, name, description, id_credentials, modelcontent, engine) VALUES (%s,%s,%s,%s,'{}',%s)"
         cursor.execute(sql, (
             data["id_project"],
             data["name"],
             data["description"],
             data["id_credentials"],
+            data["engine"],
         ))
         db.commit()
         json_response({"status": "ok"})
@@ -88,11 +89,12 @@ elif action == "change-description":
 # UPDATE
 elif action == "update":
     try:
-        data = normalize(form, ["description", "id_credentials", "id"])
-        sql = "UPDATE models SET description=%s, id_credentials=%s WHERE id=%s"
+        data = normalize(form, ["description", "id_credentials", "engine", "id"])
+        sql = "UPDATE models SET description=%s, id_credentials=%s, engine=%s WHERE id=%s"
         cursor.execute(sql, (
             data["description"],
             data["id_credentials"],
+            data["engine"],
             data["id"],
         ))
         db.commit()
