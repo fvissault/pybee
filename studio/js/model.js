@@ -8,9 +8,9 @@ async function getSession() {
     let session = await res.json();
     // 2. Vérification
     if(!session || session.status || !session.auth) {
-        window.opener.href = "signin.html";
         if (window.opener.credentialslWindow) window.opener.credentialslWindow.close();
         if (window.opener.prototypageWindow) window.opener.prototypageWindow.close();
+        window.opener.location.href = "signin.html";
         window.close();
         return;
     }
@@ -70,7 +70,7 @@ function renderCard(models, session) {
         html += `<div class="card">
                     <div class="container">
                         <div class="card_title">${model.name}</div>
-                        <div class="card_desc">${model.description}</div>
+                        <div class="card_desc">${model.engine === "mysql"?"MySQL/MariaDB":"PostgreSQL"} - ${model.description}</div>
                         <div class="block_buttons">
                             <button class="card_button" onclick="edit_model(${model.id});" data-i18n="title:editmodel">
                                 ${edit_icon}
