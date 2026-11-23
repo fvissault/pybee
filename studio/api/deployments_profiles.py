@@ -85,11 +85,25 @@ elif action == "getbyproject":
 # UPDATE (profiles)
 elif action == "update":
     try:
-        data = normalize(form, ["name", "description", "profileontent", "id"])
+        data = normalize(form, ["name", "description", "profilecontent", "id"])
         sql = "UPDATE deployments_profiles SET name=%s, description=%s, profilecontent=%s WHERE id=%s"
         cursor.execute(sql, (
             data["name"],
             data["description"],
+            data["profilecontent"],
+            data["id"],
+        ))
+        db.commit()
+        json_response({"status": "ok"})
+    except Exception as e:
+        json_response({"status": "ko", "message": str(e)})
+
+# UPDATE (profilecontent)
+elif action == "updateprofilecontent":
+    try:
+        data = normalize(form, ["profilecontent", "id"])
+        sql = "UPDATE deployments_profiles SET profilecontent=%s WHERE id=%s"
+        cursor.execute(sql, (
             data["profilecontent"],
             data["id"],
         ))
