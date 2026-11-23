@@ -60,6 +60,7 @@ async function popupModel() {
                 modelname = data.name
                 modeldescription = data.description
                 modelcredential = data.id_credentials
+                modelengine = data.engine
             }
         });
     }
@@ -67,6 +68,15 @@ async function popupModel() {
     const content = document.getElementById("dialogContent")
     content.innerHTML = `
         <div class="dialog-section">
+            <div class="dialog-row">
+                <label for="modelengine">${t("namelabel")}</label>
+            </div>
+            <div class="dialog-row">
+                <select id="modelengine">
+                    <option value="mysql"${modelengine === "mysql"?" selected":""}>MySQL/MariaDB</option>
+                    <option value="pgsql""${modelengine === "pgsql"?" selected":""}>PostgreSql</option>
+                </select>
+            </div>
             <div class="dialog-row">
                 <label for="modelname">${t("namelabel")}</label>
             </div>
@@ -130,7 +140,8 @@ async function saveModel() {
     }
 
     const modeldescription = document.getElementById("modeldescription")
-    const modelcredentials = document.getElementById("modelcredentials").options[document.getElementById("modelcredentials").options.selectedIndex]
+    const modelcredentials = document.getElementById("modelcredentials")
+    const modelengine = document.getElementById("modelengine")
 
     if (model_id) {
         // cas de l'update
@@ -141,6 +152,7 @@ async function saveModel() {
                 action: "update",
                 description: modeldescription.value.trim(),
                 id_credentials: modelcredentials.value,
+                engine: modelengine.value,
                 id: model_id
             })
         })
@@ -173,7 +185,8 @@ async function saveModel() {
                 id_project: project_id,
                 name: normalizeName(modelname.value.trim()),
                 description: modeldescription.value.trim(),
-                id_credentials: modelcredentials.value
+                id_credentials: modelcredentials.value,
+                engine: modelengine.value
             })
         })
         .then(r => r.json())
