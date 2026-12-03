@@ -164,7 +164,7 @@ async function popupProfile() {
                 <label for="profileenv">${t("env")}</label>
             </div>
             <div class="dialog-row">
-                <select id="environnement">
+                <select id="profileenv">
                     <option value="development"${profileenv==="development"?" selected":""}>${t("dev")}</option>
                     <option value="staging"${profileenv==="staging"?" selected":""}>${t("preprod")}</option>
                     <option value="production"${profileenv==="production"?" selected":""}>${t("prod")}</option>
