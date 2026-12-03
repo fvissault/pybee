@@ -27,23 +27,15 @@ const profileRoot = {
         "os": "linux" // select : linux, windows
     },
 
-    "connections": {
-        "connection_1": {
-            "name": "exemple de connexion",
-            "host": "example.com",
-            "port": 22,
-            "username": "deploy",
-            "auth_method": "ssh_key", // none, password, ssh_key, token
-            "auth_secretRef": "deployment_secret_1"
-        }
-    },
+    "connections": {},
+
     "transport": {
         "type": "sftp",
-        "connectionRef": "connection_1"
+        "connectionRef": "null"
     },
     "execution": {
         "type": "ssh",
-        "connectionRef": "connection_1"
+        "connectionRef": "null"
     },
 
     "paths": {
@@ -69,11 +61,7 @@ const profileRoot = {
 
     "database": {
         "enabled": true,
-        "type": "mysql", // select : mysql, pgsql
-        "modelIds": [3],
-        "credentialsRef": 7,
-        "createIfMissing": true,
-        "mode": "install" // select : install, rebuild
+        "models": []
     },
 
     "deployment": {
@@ -164,17 +152,17 @@ async function renderProfiles(element) {
             delbutton.className = "btn"
             actions.append(delbutton)
 
-            let testbutton = document.createElement("button")
-            testbutton.type = "button"
-            testbutton.innerText = "Tester la connexion"
-            testbutton.className = "btn btn-primary"
-            actions.append(testbutton)
-
             let validatebutton = document.createElement("button")
             validatebutton.type = "button"
             validatebutton.innerText = "Appliquer"
             validatebutton.className = "btn btn-primary"
             actions.append(validatebutton)
+
+            let testbutton = document.createElement("button")
+            testbutton.type = "button"
+            testbutton.innerText = "Tester la connexion"
+            testbutton.className = "btn btn-primary"
+            actions.append(testbutton)
 
             let deploybutton = document.createElement("button")
             deploybutton.type = "button"
@@ -192,7 +180,7 @@ async function renderProfiles(element) {
                         <label class="label-title">1 - Connexions</label>
                         <button type="button" class="btn btn-primary" id="add_connection">Ajouter une connexion</button>
                     </div>
-                    <div class="dialog-row" id="connections">
+                    <div class="dialog-row" id="connections-${p.id}">
                         <!-- liste des connexions -->
                     </div>
                 </div>
@@ -356,7 +344,7 @@ async function renderProfiles(element) {
                 </div>`
             element.append(panel_content)
 
-            displayConnections(document.getElementById("connections"), p.id, profilecontent.connections)
+            displayConnections(document.getElementById(`connections-${p.id}`), p.id, profilecontent.connections)
 
             connection_ref_populate("transport", document.getElementById(`connref-transport-${p.id}`), profilecontent)
             connection_ref_populate("execution", document.getElementById(`connref-execution-${p.id}`), profilecontent)
@@ -418,7 +406,7 @@ function connection_ref_populate(blocname, element, profilecontent) {
 
 function displayConnections(element, profileid, connections) {
     element.replaceChildren();
-    if (connections.length === 0) {
+    if (Object.keys(connections).length === 0) {
         element.textContent = "Pas de connexion définie";
         return;
     }
@@ -588,10 +576,19 @@ async function saveprofile(profileid) {
     modifiedprofilecontent.target.os = document.getElementById(`target-os-${profileid}`).value
 
     modifiedprofilecontent.transport.type = document.getElementById(`type-transport-${profileid}`).value
-    modifiedprofilecontent.transport.connectionRef = document.getElementById(`connref-transport-${profileid}`).value
+    if (modifiedprofilecontent.transport.type === "local") {
+        modifiedprofilecontent.transport.connectionRef = "null"
+    } else {
+        modifiedprofilecontent.transport.connectionRef = document.getElementById(`connref-transport-${profileid}`).value
+    }
 
     modifiedprofilecontent.execution.type = document.getElementById(`type-execution-${profileid}`).value
-    modifiedprofilecontent.execution.connectionRef = document.getElementById(`connref-execution-${profileid}`).value
+    if (modifiedprofilecontent.execution.type === "local") {
+        modifiedprofilecontent.execution.connectionRef = "null"
+    } else {
+        modifiedprofilecontent.execution.connectionRef = document.getElementById(`connref-execution-${profileid}`).value
+    }
+    
 
     modifiedprofilecontent.web.server = document.getElementById(`web-server-${profileid}`).value
     modifiedprofilecontent.web.baseUrl = document.getElementById(`web-baseurl-${profileid}`).value.trim()
@@ -605,4 +602,49 @@ async function saveprofile(profileid) {
     modifiedprofilecontent.python.venvPath = modifiedprofilecontent.paths.private + "/" + modifiedprofilecontent.python.environment
 
     modifiedprofilecontent.database.enabled = document.getElementById(`database-enabled-${profileid}`).checked?true:false
+
+    const getmodels = await fetch("/pybee/studio/api/models.py", {
+        method: "POST",
+        credentials: "include",
+        body: new URLSearchParams({
+            action: "list",
+            id_project: parseInt(projectid)
+        })
+    });
+    if (!getmodels.ok) throw new Error(`Erreur HTTP ${getmodels.status}`);
+    const models = await getmodels.json();
+    const newmodels = []
+    for(m of models) {
+        const currentModel = { 
+            "modelId": m.id,
+            "name": m.name,
+            "credentialsRef": m.id_credentials,
+            "engine": m.engine,
+            "mode": document.getElementById(`model-${m.id}`).value
+        }
+        newmodels.push(currentModel)
+    }
+    modifiedprofilecontent.database.models = newmodels
+
+    modifiedprofilecontent.deployment.overwriteFiles = document.getElementById(`deployment-overwrite-${profileid}`).checked?true:false
+    modifiedprofilecontent.deployment.backupBeforeDeploy = document.getElementById(`deployment-backup-${profileid}`).checked?true:false
+
+    await fetch("/pybee/studio/api/deployments_profiles.py", {
+        method: "POST",
+        credentials: "include",
+        body: new URLSearchParams({
+            action: "updateprofilecontent",
+            id: parseInt(profileid),
+            profilecontent: JSON.stringify(modifiedprofilecontent)
+        })
+    })
+    .then(r => r.json())
+    .then(updt => {
+        console.log(updt)
+        if (updt.status === "ok") {
+            alert("Votre profil a bien été enregistré")
+        } else {
+            alert("Votre profil n'a pas été enregistré") 
+        }
+    })
 }
